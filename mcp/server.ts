@@ -136,6 +136,21 @@ function createMcpServer(): McpServer {
   });
 
   server.tool(
+    "flotilla_float_app",
+    "Float an APP (package/activity) in a freeform window — windowed launch, keyboard-surviving (PortalPad re-assert)",
+    { pkg: z.string(), activity: z.string().optional(), bounds: z.string().optional() },
+    async ({ pkg, activity, bounds }) => {
+      const { launchFreeform, defaultBounds, rectString } = await import("./freeform.ts");
+    await ensureDevice();
+      const b = bounds
+        ? (() => { const p = bounds.split(",").map(Number); return p.length === 4 ? { left: p[0], top: p[1], right: p[2], bottom: p[3] } : defaultBounds(); })()
+        : defaultBounds();
+      const r = await launchFreeform({ pkg, activity, bounds: b });
+      return { content: [{ type: "text" as const, text: JSON.stringify({ floated: r.taskId !== null, taskId: r.taskId, resized: r.resize, gates: r.gates, bounds: rectString(b) }) }] };
+    },
+  );
+
+  server.tool(
     "pixel_floaty",
     "Keyboard-safe message card over any app (DepartureMono pixel font)",
     { message: z.string(), sub: z.string().optional(), accent: z.string().optional(), secs: z.number().optional() },
