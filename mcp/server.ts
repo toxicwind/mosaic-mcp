@@ -155,10 +155,10 @@ function createMcpServer(): McpServer {
     "Ensure the desktop-mode overlay display exists (Android desktop mode: freeform windows + taskbar) — idempotent, returns its display id",
     {},
     async () => {
-      const { ensureOverlayDisplay } = await import("./desktop.ts");
+      const { ensureOverlayDisplay, safeWmOp } = await import("./desktop.ts");
       await ensureDevice();
       const { shellText } = await import("./device.ts");
-      const id = await ensureOverlayDisplay(shellText);
+      const id = await safeWmOp(shellText, () => ensureOverlayDisplay(shellText));
       return { content: [{ type: "text" as const, text: JSON.stringify({ displayId: id, mode: "desktop" }) }] };
     },
   );
@@ -168,10 +168,10 @@ function createMcpServer(): McpServer {
     "Open an app or URL ON the desktop-mode display (taskbar + freeform decorations) — the desktop look",
     { pkg: z.string(), activity: z.string().optional(), url: z.string().optional() },
     async ({ pkg, activity, url }) => {
-      const { ensureOverlayDisplay, buildDesktopLaunch, buildShellBatch } = await import("./desktop.ts");
+      const { ensureOverlayDisplay, buildDesktopLaunch, buildShellBatch, safeWmOp } = await import("./desktop.ts");
       await ensureDevice();
       const { shellText } = await import("./device.ts");
-      const displayId = await ensureOverlayDisplay(shellText);
+      const displayId = await safeWmOp(shellText, () => ensureOverlayDisplay(shellText));
       // ONE WM transaction: launch + settle (single focus re-evaluation, no IME flicker)
       const out = await shellText(buildShellBatch([buildDesktopLaunch({ url, pkg, activity, displayId }), "sleep 1"]));
       return { content: [{ type: "text" as const, text: JSON.stringify({ launched: out.includes("Starting") || out.includes("Warning"), displayId, batched: true }) }] };
@@ -196,10 +196,10 @@ function createMcpServer(): McpServer {
     "Set DISPLAY-level windowing mode (Android 17): freeform (desktop windows) or fullscreen (app fills the overlay) — the fullscreen toggle",
     { displayId: z.number(), mode: z.enum(["freeform", "fullscreen", "undefined"]) },
     async ({ displayId, mode }) => {
-      const { buildDisplayWindowingMode } = await import("./desktop.ts");
+      const { buildDisplayWindowingMode, safeWmOp } = await import("./desktop.ts");
       await ensureDevice();
       const { shellText } = await import("./device.ts");
-      const out = await shellText(buildDisplayWindowingMode(displayId, mode));
+      const out = await safeWmOp(shellText, () => shellText(buildDisplayWindowingMode(displayId, mode)));
       return { content: [{ type: "text" as const, text: JSON.stringify({ displayId, mode, out: out.slice(0, 100) }) }] };
     },
   );
@@ -209,7 +209,7 @@ function createMcpServer(): McpServer {
     "Desk management on a display (Android 17 virtual desktops): create/activate/remove/list/peek + task moves",
     { op: z.string(), displayId: z.number().optional(), taskId: z.number().optional(), deskId: z.number().optional() },
     async ({ op, displayId, taskId, deskId }) => {
-      const { buildDesktopShellCmd } = await import("./desktop.ts");
+      const { buildDesktopShellCmd, safeWmOp } = await import("./desktop.ts");
       await ensureDevice();
       const { shellText } = await import("./device.ts");
       let cmd = "";
@@ -226,7 +226,7 @@ function createMcpServer(): McpServer {
       else if (op === "peek") cmd = "peek";
       else if (op === "unpeek") cmd = "unpeek";
       else cmd = op; // passthrough for advanced ops
-      const out = await shellText(buildDesktopShellCmd(cmd));
+      const out = await safeWmOp(shellText, () => shellText(buildDesktopShellCmd(cmd)));
       return { content: [{ type: "text" as const, text: JSON.stringify({ op: cmd, out: out.slice(0, 200) }) }] };
     },
   );
