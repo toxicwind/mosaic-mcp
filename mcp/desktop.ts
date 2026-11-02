@@ -111,3 +111,17 @@ export function buildActiveDesk(displayId: number): string {
 export function buildCreateDesk(displayId: number, activate = true): string {
   return buildDesktopShellCmd(`createDesk ${displayId} ${activate}`);
 }
+
+/**
+ * KEYBOARD-STUTTER FIX (2026-11-02 session diagnosis): each adb shell command
+ * that touches WindowManager makes WM re-evaluate global focus — briefly
+ * nulling mCurrentFocus on display 0, which flickers the IME the human is
+ * typing into. N sequential display ops = N focus vacancies = perceptible
+ * keyboard stutter.
+ *
+ * MITIGATION: batch EVERYTHING into ONE adb shell invocation (one WM
+ * transaction window) — a single focus re-evaluation instead of N.
+ */
+export function buildShellBatch(cmds: string[]): string {
+  return cmds.join(" && ");
+}

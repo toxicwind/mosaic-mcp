@@ -168,12 +168,13 @@ function createMcpServer(): McpServer {
     "Open an app or URL ON the desktop-mode display (taskbar + freeform decorations) — the desktop look",
     { pkg: z.string(), activity: z.string().optional(), url: z.string().optional() },
     async ({ pkg, activity, url }) => {
-      const { ensureOverlayDisplay, buildDesktopLaunch } = await import("./desktop.ts");
+      const { ensureOverlayDisplay, buildDesktopLaunch, buildShellBatch } = await import("./desktop.ts");
       await ensureDevice();
       const { shellText } = await import("./device.ts");
       const displayId = await ensureOverlayDisplay(shellText);
-      const out = await shellText(buildDesktopLaunch({ url, pkg, activity, displayId }));
-      return { content: [{ type: "text" as const, text: JSON.stringify({ launched: out.includes("Starting") || out.includes("Warning"), displayId }) }] };
+      // ONE WM transaction: launch + settle (single focus re-evaluation, no IME flicker)
+      const out = await shellText(buildShellBatch([buildDesktopLaunch({ url, pkg, activity, displayId }), "sleep 1"]));
+      return { content: [{ type: "text" as const, text: JSON.stringify({ launched: out.includes("Starting") || out.includes("Warning"), displayId, batched: true }) }] };
     },
   );
 
