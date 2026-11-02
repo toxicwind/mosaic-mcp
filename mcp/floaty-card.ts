@@ -25,7 +25,7 @@ text-shadow:0 0 10px ${accent}66;word-break:break-word}
 .sub{font-size:13px;margin-top:10px;color:#9fb3a8;letter-spacing:.3px;word-break:break-word}
 @keyframes floaty{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.card{animation:none}}
-</style></head><body><div class=card><div class=tag>&#9679; flotilla channel</div>
+</style></head><body><div class=card><div class=tag>&#9679; mosaic channel</div>
 <div class=msg></div>${sub ? `<div class=sub></div>` : ""}</div>
 <script>document.querySelector('.msg').textContent=${JSON.stringify(msg)};${sub ? `document.querySelector('.sub').textContent=${JSON.stringify(sub)};` : ""}${secs > 0 ? `setTimeout(()=>close(),${secs * 1000});` : ""}</script>
 </body></html>`;

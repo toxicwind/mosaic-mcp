@@ -1,5 +1,5 @@
 /**
- * ops.ts — flotilla device operations on @devicefarmer/adbkit (v4-correct).
+ * ops.ts — mosaic device operations on @devicefarmer/adbkit (v4-correct).
  *
  * adbkit v4: DeviceClient.shell() returns a Socket stream — read via the
  * socketText() helper. screencap()/startActivity() are native methods, not
@@ -99,7 +99,7 @@ export async function openAndCapture(
   url: string,
   opts: { file?: string; browser?: string; timeoutMs?: number; restore?: boolean } = {},
 ): Promise<{ ok: boolean; file: string; bytes: number; settled: boolean; focus: string; restored?: boolean }> {
-  const file = opts.file ?? `/tmp/flotilla-${Date.now()}.png`;
+  const file = opts.file ?? `/tmp/mosaic-${Date.now()}.png`;
   const timeoutMs = opts.timeoutMs ?? 8000;
   const restore = opts.restore ?? false;
 

@@ -1,5 +1,5 @@
 {
-  "$comment": "flotilla config — device route + privilege mode. shizuku_mode is DEFAULT: shizuku_server runs as shell uid (full privileges, survives wireless-adb port rotation, no root needed). Falls back to plain adb when shizuku is down. FLOTILLA_CONFIG env overrides this path.",
+  "$comment": "mosaic config — device route + privilege mode. shizuku_mode is DEFAULT: shizuku_server runs as shell uid (full privileges, survives wireless-adb port rotation, no root needed). Falls back to plain adb when shizuku is down. MOSAIC_CONFIG env overrides this path.",
   "device": {
     "name": "Pixel 9 Pro XL",
     "serial_base": "10.0.0.77",

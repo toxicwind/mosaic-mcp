@@ -12,7 +12,7 @@
 import { execFileSync } from "node:child_process";
 import { Adb, type Client, type DeviceClient } from "@devicefarmer/adbkit";
 
-const SERIAL_BASE = process.env.FLOTILLA_DEVICE ?? "10.0.0.77";
+const SERIAL_BASE = process.env.MOSAIC_DEVICE ?? "10.0.0.77";
 
 let cached: string | null = null;
 

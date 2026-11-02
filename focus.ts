@@ -1,7 +1,7 @@
 /**
- * focus.ts — flotilla focus-parsing pure logic (extracted from server.ts for TDD).
+ * focus.ts — mosaic focus-parsing pure logic (extracted from server.ts for TDD).
  *
- * The flotilla covenant: input tools land on the FOCUSED window; reading tools
+ * The mosaic covenant: input tools land on the FOCUSED window; reading tools
  * (open/screenshot) must never leave the user's foreground app displaced.
  * These pure helpers parse `dumpsys window` focus lines and decide when a
  * restore is needed — no adb side effects here, so they're unit-testable.

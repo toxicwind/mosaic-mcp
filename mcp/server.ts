@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * flotilla/mcp/server.ts — REBUILT from scratch on the real dependencies.
+ * mosaic/mcp/server.ts — REBUILT from scratch on the real dependencies.
  *
  * Deps (all imported, none monkey-patched):
  *   - @modelcontextprotocol/sdk  -> McpServer + WebStandardStreamableHTTPServerTransport
@@ -10,7 +10,7 @@
  * SDK architecture: one McpServer instance per session (each owns its own
  * Protocol — a Protocol can connect to exactly ONE transport). A factory
  * `createMcpServer()` emits a fresh server per new session; transports are
- * keyed by session_id. Port: 25245 (FLOTILLA_MCP_PORT).
+ * keyed by session_id. Port: 25245 (MOSAIC_MCP_PORT).
  */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -20,7 +20,7 @@ import { floatyCardHtml } from "./floaty-card.ts";
 import { ensureDevice } from "./device.ts";
 import { currentFocus, screencap, openUrl, openAndCapture, mirrorDisplay, listDisplays } from "./ops.ts";
 
-const PORT = Number(process.env.FLOTILLA_MCP_PORT ?? 25245);
+const PORT = Number(process.env.MOSAIC_MCP_PORT ?? 25245);
 // INPUT GUARD: input events land on whatever the HUMAN is typing into. Every
 // mutating tool requires the explicit escape hatch — my IME-disable fiasco
 // (2026-11-02) never repeats. Read-only tools (mirror/screenshot/focus) are
@@ -40,12 +40,12 @@ async function hostIp(): Promise<string> {
 }
 
 /**
- * Build a fresh McpServer with all flotilla tools registered. Called per
+ * Build a fresh McpServer with all mosaic tools registered. Called per
  * session — each instance owns one Protocol connected to one transport.
  */
 function createMcpServer(): McpServer {
   const server = new McpServer(
-    { name: "flotilla-mcp", version: "2.1.0" },
+    { name: "mosaic-mcp", version: "2.1.0" },
     { capabilities: { tools: {} } },
   );
 
@@ -128,7 +128,7 @@ function createMcpServer(): McpServer {
     return { content: [{ type: "text" as const, text: JSON.stringify({ file: "/tmp/pixel-ui.xml", bytes: xml.length, xml: xml.slice(0, 60000) }) }] };
   });
 
-  server.tool("flotilla_float", "Float a URL in a freeform (PiP) window over the user's app — keyboard-surviving (PortalPad launch)", { url: z.string() }, async ({ url }) => {
+  server.tool("mosaic_overlay", "Show a URL in a freeform overlay window over the user's app — keyboard-surviving", { url: z.string() }, async ({ url }) => {
     const { launchFreeform } = await import("./freeform.ts");
     await ensureDevice();
     const r = await launchFreeform({ url, pkg: "org.mozilla.fenix" });
@@ -136,8 +136,8 @@ function createMcpServer(): McpServer {
   });
 
   server.tool(
-    "flotilla_float_app",
-    "Float an APP (package/activity) in a freeform window — windowed launch, keyboard-surviving (PortalPad re-assert)",
+    "mosaic_overlay_app",
+    "Show an APP (package/activity) in a freeform overlay window — keyboard-surviving",
     { pkg: z.string(), activity: z.string().optional(), bounds: z.string().optional() },
     async ({ pkg, activity, bounds }) => {
       const { launchFreeform, defaultBounds, rectString } = await import("./freeform.ts");
@@ -162,7 +162,7 @@ function createMcpServer(): McpServer {
       const route = `/floaty/${Date.now()}`;
       floatyPages.set(route, html);
       const { $ } = await import("bun");
-      await $`FLOTILLA_DEVICE=${dev.id} flotilla open http://${await hostIp()}:${PORT}${route}`.quiet().nothrow().text();
+      await $`MOSAIC_DEVICE=${dev.id} mosaic open http://${await hostIp()}:${PORT}${route}`.quiet().nothrow().text();
       return { content: [{ type: "text" as const, text: JSON.stringify({ floated: true, route, font: fontB64 ? "DepartureMono" : "fallback-monospace" }) }] };
     },
   );
@@ -203,7 +203,7 @@ serve({
       return html ? new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } }) : new Response("expired", { status: 404 });
     }
     if (url.pathname === "/health") {
-      return Response.json({ ok: true, service: "flotilla-mcp", device: (await ensureDevice().catch(() => null))?.id ?? null });
+      return Response.json({ ok: true, service: "mosaic-mcp", device: (await ensureDevice().catch(() => null))?.id ?? null });
     }
     if (url.pathname === "/mcp") {
       try {
@@ -247,4 +247,4 @@ serve({
   },
 });
 
-console.log(`flotilla-mcp v2.1.0: http://127.0.0.1:${PORT}/mcp (SDK per-session, adbkit) — OK`);
+console.log(`mosaic-mcp v2.1.0: http://127.0.0.1:${PORT}/mcp (SDK per-session, adbkit) — OK`);
