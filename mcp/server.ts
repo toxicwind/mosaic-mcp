@@ -151,6 +151,86 @@ function createMcpServer(): McpServer {
   );
 
   server.tool(
+    "mosaic_desktop_ensure",
+    "Ensure the desktop-mode overlay display exists (Android desktop mode: freeform windows + taskbar) — idempotent, returns its display id",
+    {},
+    async () => {
+      const { ensureOverlayDisplay } = await import("./desktop.ts");
+      await ensureDevice();
+      const { shellText } = await import("./device.ts");
+      const id = await ensureOverlayDisplay(shellText);
+      return { content: [{ type: "text" as const, text: JSON.stringify({ displayId: id, mode: "desktop" }) }] };
+    },
+  );
+
+  server.tool(
+    "mosaic_desktop_open_app",
+    "Open an app or URL ON the desktop-mode display (taskbar + freeform decorations) — the desktop look",
+    { pkg: z.string(), activity: z.string().optional(), url: z.string().optional() },
+    async ({ pkg, activity, url }) => {
+      const { ensureOverlayDisplay, buildDesktopLaunch } = await import("./desktop.ts");
+      await ensureDevice();
+      const { shellText } = await import("./device.ts");
+      const displayId = await ensureOverlayDisplay(shellText);
+      const out = await shellText(buildDesktopLaunch({ url, pkg, activity, displayId }));
+      return { content: [{ type: "text" as const, text: JSON.stringify({ launched: out.includes("Starting") || out.includes("Warning"), displayId }) }] };
+    },
+  );
+
+  server.tool(
+    "mosaic_desktop_teardown",
+    "Destroy the overlay display(s) — desktop mode off, everything folds back to main",
+    {},
+    async () => {
+      const { buildDestroyOverlays } = await import("./desktop.ts");
+      await ensureDevice();
+      const { shellText } = await import("./device.ts");
+      await shellText(buildDestroyOverlays());
+      return { content: [{ type: "text" as const, text: JSON.stringify({ desktop: "off" }) }] };
+    },
+  );
+
+  server.tool(
+    "mosaic_desktop_windowing",
+    "Set DISPLAY-level windowing mode (Android 17): freeform (desktop windows) or fullscreen (app fills the overlay) — the fullscreen toggle",
+    { displayId: z.number(), mode: z.enum(["freeform", "fullscreen", "undefined"]) },
+    async ({ displayId, mode }) => {
+      const { buildDisplayWindowingMode } = await import("./desktop.ts");
+      await ensureDevice();
+      const { shellText } = await import("./device.ts");
+      const out = await shellText(buildDisplayWindowingMode(displayId, mode));
+      return { content: [{ type: "text" as const, text: JSON.stringify({ displayId, mode, out: out.slice(0, 100) }) }] };
+    },
+  );
+
+  server.tool(
+    "mosaic_desktop_desks",
+    "Desk management on a display (Android 17 virtual desktops): create/activate/remove/list/peek + task moves",
+    { op: z.string(), displayId: z.number().optional(), taskId: z.number().optional(), deskId: z.number().optional() },
+    async ({ op, displayId, taskId, deskId }) => {
+      const { buildDesktopShellCmd } = await import("./desktop.ts");
+      await ensureDevice();
+      const { shellText } = await import("./device.ts");
+      let cmd = "";
+      if (op === "list" && displayId !== undefined) cmd = `getDeskIds ${displayId}`;
+      else if (op === "active" && displayId !== undefined) cmd = `getActivateDeskId ${displayId}`;
+      else if (op === "create" && displayId !== undefined) cmd = `createDesk ${displayId} ${deskId === undefined ? true : true}`;
+      else if (op === "activate" && deskId !== undefined) cmd = `activateDesk ${deskId}`;
+      else if (op === "remove" && deskId !== undefined) cmd = `removeDesk ${deskId}`;
+      else if (op === "removeAll") cmd = "removeAllDesks";
+      else if (op === "moveTaskToDesk" && taskId !== undefined && deskId !== undefined) cmd = `moveTaskToDesk ${taskId} ${deskId}`;
+      else if (op === "moveToNextDisplay" && taskId !== undefined) cmd = `moveToNextDisplay ${taskId}`;
+      else if (op === "moveTaskToFront" && taskId !== undefined) cmd = `moveTaskToFront ${taskId}`;
+      else if (op === "moveTaskOutOfDesk" && taskId !== undefined) cmd = `moveTaskOutOfDesk ${taskId}`;
+      else if (op === "peek") cmd = "peek";
+      else if (op === "unpeek") cmd = "unpeek";
+      else cmd = op; // passthrough for advanced ops
+      const out = await shellText(buildDesktopShellCmd(cmd));
+      return { content: [{ type: "text" as const, text: JSON.stringify({ op: cmd, out: out.slice(0, 200) }) }] };
+    },
+  );
+
+  server.tool(
     "pixel_floaty",
     "Keyboard-safe message card over any app (DepartureMono pixel font)",
     { message: z.string(), sub: z.string().optional(), accent: z.string().optional(), secs: z.number().optional() },
