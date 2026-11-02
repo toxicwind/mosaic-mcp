@@ -125,3 +125,37 @@ export function buildCreateDesk(displayId: number, activate = true): string {
 export function buildShellBatch(cmds: string[]): string {
   return cmds.join(" && ");
 }
+
+/**
+ * (b) RATE-LIMIT: min 800ms between WM-touching ops — the IME rebinds its
+ * served view in <800ms, so pacing here means each focus re-evaluation lands
+ * after the keyboard is re-attached (no flicker accumulation).
+ */
+let lastWmOp = 0;
+export const WM_OP_MIN_INTERVAL_MS = 800;
+export async function wmGate(): Promise<void> {
+  const now = Date.now();
+  const wait = lastWmOp + WM_OP_MIN_INTERVAL_MS - now;
+  if (wait > 0) await Bun.sleep(wait);
+  lastWmOp = Date.now();
+}
+
+/**
+ * (c) TYPING DEFER: read-only check — is the human's IME currently SERVED
+ * (actively attached to an editor)? When served, WM ops risk stealing the
+ * keystroke target; defer until a gap. mServedView=null = safe window.
+ */
+export async function imeIsServed(shell: Shell): Promise<boolean> {
+  const out = await shell("dumpsys input_method 2>/dev/null | grep mServedView");
+  return !/mServedView=null/.test(out);
+}
+
+/** Gate an op: wait for rate limit, then (best-effort) an unserved-IME window. */
+export async function safeWmOp<T>(shell: Shell, op: () => Promise<T>): Promise<T> {
+  await wmGate();
+  for (let i = 0; i < 5; i++) {
+    if (!(await imeIsServed(shell))) break;
+    await Bun.sleep(600); // human paused typing? take the window
+  }
+  return op();
+}
