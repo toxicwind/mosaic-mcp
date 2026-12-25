@@ -253,7 +253,7 @@ function createMcpServer(): McpServer {
 
 // ── ephemeral file server (serve tool) ───────────────────────────────────
 const serveServer = serve({
-  hostname: "0.0.0.0", port: 0,
+  hostname: "127.0.0.1", port: 0,
   fetch: (req) => {
     const u = new URL(req.url);
     const file = servedFiles.get(u.pathname.replace(/^\/serve\//, ""));

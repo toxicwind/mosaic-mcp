@@ -1,0 +1,25 @@
+{
+  "name": "Pens-mcp-product",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "Pens-mcp": "./bin/mcp.ts",
+    "Pens-focus": "./bin/focus.ts"
+  },
+  "scripts": {
+    "dev": "bun --hot run src/mcp.ts",
+    "test": "bun test",
+    "typecheck": "tsgo --noEmit -p tsconfig.json",
+    "lint": "biome lint .",
+    "fmt": "biome format --write .",
+    "build": "bun build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@types/bun": "latest",
+    "bun-types": "latest",
+    "typescript": "^5.6.3",
+    "tsgo": "^0.0.1"
+  },
+  "private": true
+}
